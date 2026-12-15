@@ -28,11 +28,20 @@ jobs:
         run: |
           { echo '```'; grep -E "^e: |error:|What went wrong|FAILED|Execution failed" -A4 build.log | head -80; echo '```'; } > err.md
           gh issue create --title "Build ${{ github.run_number }} failed" --body-file err.md
+      - name: Save APK as downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TuktukiGamingHub
+          path: app/build/outputs/apk/release/app-release.apk
       - name: Publish APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk TuktukiGamingHub.apk
-          gh release create "build-${{ github.run_number }}" TuktukiGamingHub.apk \
-            --title "Tuktuki Gaming Hub build ${{ github.run_number }}" \
-            --notes "TuktukiGamingHub.apk ডাউনলোড করে ফোনে ইনস্টল করুন।"
+          for i in 1 2 3 4 5; do
+            gh release create "build-${{ github.run_number }}" TuktukiGamingHub.apk \
+              --title "Tuktuki Gaming Hub build ${{ github.run_number }}" \
+              --notes "TuktukiGamingHub.apk ডাউনলোড করে ফোনে ইনস্টল করুন।" && exit 0
+            sleep 15
+          done
+          exit 1
