@@ -1,11 +1,11 @@
-# Tuktuki Gaming Hub
+# ᴛᴜᴋᴛᴜᴋɪ ɢᴀᴍɪɴɢ ʜᴜʙ
 
-ফোনের গেমগুলো এক জায়গায় রাখার ও ট্যাপ করলেই খোলার হালকা Android অ্যাপ।
+A lightweight Android game vault: keep your games in one place and launch them with a clean "boost" animation.
 
-- প্রথমবার খুললে ফোনের গেম নিজে থেকে খুঁজে যোগ হয়
-- `+` চেপে যেকোনো অ্যাপ/গেম যোগ বা বাদ দেওয়া যায়
-- গেম চেপে ধরে রাখলে ভল্ট থেকে সরানো যায় (ফোন থেকে মুছে না)
-- "সম্প্রতি খেলা" সেকশন ও সার্চ আছে
-- কম RAM-এর ফোনের জন্য হালকা করে বানানো
+- Auto-detects games on first run; add or remove any app with the + button
+- Long-press a game to remove it from the vault (it is not uninstalled)
+- Boost screen before launch: closes background apps and shows the real amount of RAM freed
+- Recently played section and search
+- English UI, dark theme, built to run smoothly on low-RAM phones
 
-APK তৈরি হয় GitHub Actions-এ; Releases পেজ থেকে `TuktukiGamingHub.apk` নামিয়ে ইনস্টল করুন।
+APK is built by GitHub Actions. Download `TuktukiGamingHub.apk` from the Releases page.

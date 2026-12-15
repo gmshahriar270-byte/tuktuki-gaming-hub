@@ -1,5 +1,6 @@
 package com.gamevault.app
 
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -63,6 +64,8 @@ private val Bg1 = Color(0xFF0E0824)
 private val Bg2 = Color(0xFF1B0F3F)
 private val Accent = Color(0xFF8B5CFF)
 private val Card = Color(0x1AFFFFFF)
+
+private const val APP_TITLE = "ᴛᴜᴋᴛᴜᴋɪ ɢᴀᴍɪɴɢ ʜᴜʙ"
 
 @Composable
 fun VaultTheme(content: @Composable () -> Unit) {
@@ -148,6 +151,10 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, hint: String) {
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.clickableCompat(onClick: () -> Unit): Modifier =
+    this.combinedClickable(onClick = onClick)
+
 @Composable
 fun MainScreen(store: GameStore, tick: Int) {
     val ctx = LocalContext.current
@@ -156,12 +163,13 @@ fun MainScreen(store: GameStore, tick: Int) {
     var query by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<AppItem?>(null) }
+    var boosting by remember { mutableStateOf<AppItem?>(null) }
 
     LaunchedEffect(tick) {
         val list = withContext(Dispatchers.IO) { Apps.launchable(ctx) }
         all = list
         if (!store.isInitialized()) {
-            // প্রথমবার: ফোনের গেমগুলো নিজে থেকে ভল্টে যোগ হবে
+            // First run: add the games already on the phone, once.
             val auto = list.filter { it.isGame }.map { it.pkg }.toSet()
             if (auto.isNotEmpty()) {
                 store.setGames(store.games() + auto)
@@ -182,85 +190,118 @@ fun MainScreen(store: GameStore, tick: Int) {
             .take(4)
     }
 
-    fun play(item: AppItem) {
-        if (!Apps.launch(ctx, store, item.pkg)) {
-            Toast.makeText(ctx, "গেমটি খোলা যাচ্ছে না", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Bg1, Bg2)))
-            .systemBarsPadding()
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Tuktuki Gaming Hub", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                    Text("${mine.size}টি গেম", color = Color(0xFFB9A6FF), fontSize = 13.sp)
-                }
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(Accent)
-                        .combinedClickableCompat { showPicker = true },
-                    contentAlignment = Alignment.Center
+        Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("+", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            if (mine.isNotEmpty()) {
-                SearchBox(query, { query = it }, "গেম খুঁজুন")
-            }
-
-            if (mine.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("ভল্ট খালি", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.size(8.dp))
-                    Text(
-                        "ফোনের যেসব গেম এখানে রাখতে চান সেগুলো বেছে নিন।",
-                        color = Color(0xCCFFFFFF),
-                        textAlign = TextAlign.Center,
-                        fontSize = 14.sp
+                    Image(
+                        painter = painterResource(R.drawable.logo_mark),
+                        contentDescription = null,
+                        modifier = Modifier.size(width = 38.dp, height = 46.dp)
                     )
-                    Spacer(Modifier.size(18.dp))
-                    Button(
-                        onClick = { showPicker = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = Accent)
-                    ) { Text("গেম যোগ করুন") }
+                    Spacer(Modifier.size(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            APP_TITLE,
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            "${mine.size} games",
+                            color = Color(0xFFB9A6FF),
+                            fontSize = 13.sp
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Accent)
+                            .clickableCompat { showPicker = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("+", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
-                    contentPadding = PaddingValues(bottom = 24.dp, top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    if (query.isBlank() && recent.isNotEmpty()) {
-                        item(key = "h_recent", span = { GridItemSpan(maxLineSpan) }) {
-                            SectionTitle("সম্প্রতি খেলা")
+
+                if (mine.isNotEmpty()) {
+                    SearchBox(query, { query = it }, "Search games")
+                }
+
+                if (mine.isEmpty()) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.logo_mark),
+                            contentDescription = null,
+                            modifier = Modifier.size(width = 99.dp, height = 120.dp)
+                        )
+                        Spacer(Modifier.size(14.dp))
+                        Text(
+                            "Your vault is empty",
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            "Pick the games and apps you want to keep here.",
+                            color = Color(0xCCFFFFFF),
+                            textAlign = TextAlign.Center,
+                            fontSize = 14.sp
+                        )
+                        Spacer(Modifier.size(18.dp))
+                        Button(
+                            onClick = { showPicker = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) { Text("Add games") }
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(4),
+                        contentPadding = PaddingValues(bottom = 24.dp, top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        if (query.isBlank() && recent.isNotEmpty()) {
+                            item(key = "h_recent", span = { GridItemSpan(maxLineSpan) }) {
+                                SectionTitle("Recently played")
+                            }
+                            items(recent, key = { "r_" + it.pkg }) { g ->
+                                GameTile(g, onClick = { boosting = g }, onLongClick = { removeTarget = g })
+                            }
+                            item(key = "h_all", span = { GridItemSpan(maxLineSpan) }) {
+                                SectionTitle("All games")
+                            }
                         }
-                        items(recent, key = { "r_" + it.pkg }) { g ->
-                            GameTile(g, onClick = { play(g) }, onLongClick = { removeTarget = g })
-                        }
-                        item(key = "h_all", span = { GridItemSpan(maxLineSpan) }) {
-                            SectionTitle("সব গেম")
+                        items(shown, key = { "a_" + it.pkg }) { g ->
+                            GameTile(g, onClick = { boosting = g }, onLongClick = { removeTarget = g })
                         }
                     }
-                    items(shown, key = { "a_" + it.pkg }) { g ->
-                        GameTile(g, onClick = { play(g) }, onLongClick = { removeTarget = g })
-                    }
+                }
+            }
+        }
+
+        // Boost animation, shown over everything (including the status bar area)
+        boosting?.let { g ->
+            BoostOverlay(g) { launch ->
+                boosting = null
+                if (launch && !Apps.launch(ctx, store, g.pkg)) {
+                    Toast.makeText(ctx, "Could not open this game", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -273,7 +314,7 @@ fun MainScreen(store: GameStore, tick: Int) {
             title = { Text(t.label, color = Color.White) },
             text = {
                 Text(
-                    "ভল্ট থেকে সরাবেন? (গেমটি ফোন থেকে মুছবে না)",
+                    "Remove from the vault? The game stays installed on your phone.",
                     color = Color(0xCCFFFFFF)
                 )
             },
@@ -282,10 +323,10 @@ fun MainScreen(store: GameStore, tick: Int) {
                     store.remove(t.pkg)
                     vault = store.games()
                     removeTarget = null
-                }) { Text("সরিয়ে দিন", color = Color(0xFFFF6B8A)) }
+                }) { Text("Remove", color = Color(0xFFFF6B8A)) }
             },
             dismissButton = {
-                TextButton(onClick = { removeTarget = null }) { Text("বাতিল") }
+                TextButton(onClick = { removeTarget = null }) { Text("Cancel") }
             }
         )
     }
@@ -303,10 +344,6 @@ fun MainScreen(store: GameStore, tick: Int) {
         )
     }
 }
-
-@OptIn(ExperimentalFoundationApi::class)
-private fun Modifier.combinedClickableCompat(onClick: () -> Unit): Modifier =
-    this.combinedClickable(onClick = onClick)
 
 @Composable
 fun PickerDialog(
@@ -335,23 +372,23 @@ fun PickerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "গেম বেছে নিন",
+                        "Choose games",
                         color = Color.White,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = onCancel) { Text("বাতিল") }
+                    TextButton(onClick = onCancel) { Text("Cancel") }
                 }
-                SearchBox(q, { q = it }, "খুঁজুন")
+                SearchBox(q, { q = it }, "Search")
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TextButton(onClick = {
                         sel = sel + apps.filter { it.isGame }.map { it.pkg }
-                    }) { Text("সব গেম বেছে নিন") }
-                    TextButton(onClick = { sel = emptySet() }) { Text("সব বাদ দিন") }
+                    }) { Text("Select all games") }
+                    TextButton(onClick = { sel = emptySet() }) { Text("Clear all") }
                 }
                 LazyColumn(modifier = Modifier.weight(1f)) {
                     items(list, key = { it.pkg }) { a ->
@@ -360,7 +397,7 @@ fun PickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .combinedClickableCompat {
+                                .clickableCompat {
                                     sel = if (checked) sel - a.pkg else sel + a.pkg
                                 }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
@@ -390,7 +427,7 @@ fun PickerDialog(
                     onClick = { onDone(sel) },
                     colors = ButtonDefaults.buttonColors(containerColor = Accent),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
-                ) { Text("সম্পন্ন (${sel.size}টি বেছেছেন)") }
+                ) { Text("Done (${sel.size} selected)") }
             }
         }
     }

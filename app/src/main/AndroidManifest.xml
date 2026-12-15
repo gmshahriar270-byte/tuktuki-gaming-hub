@@ -7,6 +7,9 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- গেম চালানোর আগে ব্যাকগ্রাউন্ড অ্যাপ বন্ধ করে RAM খালি করার জন্য -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

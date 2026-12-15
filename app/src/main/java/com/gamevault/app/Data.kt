@@ -1,5 +1,6 @@
 package com.gamevault.app
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -85,6 +86,33 @@ object IconCache {
             bmp
         } catch (e: Exception) {
             null
+        }
+    }
+}
+
+/** গেম চালানোর আগে ব্যাকগ্রাউন্ড অ্যাপ বন্ধ করে আসলেই কতটা RAM খালি হলো তা মাপে। */
+object Booster {
+    private fun availMb(ctx: Context): Long {
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mi = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(mi)
+        return mi.availMem / (1024L * 1024L)
+    }
+
+    fun clean(ctx: Context, keepPkg: String): Long {
+        return try {
+            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val before = availMb(ctx)
+            ctx.packageManager.getInstalledApplications(0).forEach { ai ->
+                val isSystem = (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                if (!isSystem && ai.packageName != keepPkg && ai.packageName != ctx.packageName) {
+                    am.killBackgroundProcesses(ai.packageName)
+                }
+            }
+            Thread.sleep(500)
+            (availMb(ctx) - before).coerceAtLeast(0L)
+        } catch (e: Exception) {
+            0L
         }
     }
 }
