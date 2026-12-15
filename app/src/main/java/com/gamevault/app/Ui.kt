@@ -1,0 +1,397 @@
+package com.gamevault.app
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private val Bg1 = Color(0xFF0E0824)
+private val Bg2 = Color(0xFF1B0F3F)
+private val Accent = Color(0xFF8B5CFF)
+private val Card = Color(0x1AFFFFFF)
+
+@Composable
+fun VaultTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Accent,
+            background = Bg1,
+            surface = Bg2,
+            onSurface = Color.White,
+            onBackground = Color.White
+        ),
+        content = content
+    )
+}
+
+@Composable
+fun AppIcon(pkg: String, size: Dp) {
+    val ctx = LocalContext.current
+    var bmp by remember(pkg) { mutableStateOf(IconCache.peek(pkg)) }
+    LaunchedEffect(pkg) {
+        if (bmp == null) {
+            bmp = withContext(Dispatchers.IO) { IconCache.load(ctx, pkg) }
+        }
+    }
+    val b = bmp
+    if (b != null) {
+        Image(bitmap = b, contentDescription = null, modifier = Modifier.size(size))
+    } else {
+        Spacer(Modifier.size(size))
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GameTile(item: AppItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(vertical = 8.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        AppIcon(item.pkg, 56.dp)
+        Spacer(Modifier.size(6.dp))
+        Text(
+            text = item.label,
+            color = Color.White,
+            fontSize = 12.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        color = Color(0xFFB9A6FF),
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp, start = 4.dp)
+    )
+}
+
+@Composable
+private fun SearchBox(value: String, onChange: (String) -> Unit, hint: String) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        placeholder = { Text(hint, color = Color(0x99FFFFFF)) },
+        shape = RoundedCornerShape(28.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Accent,
+            unfocusedBorderColor = Color(0x33FFFFFF),
+            focusedContainerColor = Card,
+            unfocusedContainerColor = Card,
+            cursorColor = Accent
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+fun MainScreen(store: GameStore, tick: Int) {
+    val ctx = LocalContext.current
+    var all by remember { mutableStateOf(emptyList<AppItem>()) }
+    var vault by remember { mutableStateOf(store.games()) }
+    var query by remember { mutableStateOf("") }
+    var showPicker by remember { mutableStateOf(false) }
+    var removeTarget by remember { mutableStateOf<AppItem?>(null) }
+
+    LaunchedEffect(tick) {
+        val list = withContext(Dispatchers.IO) { Apps.launchable(ctx) }
+        all = list
+        if (!store.isInitialized()) {
+            // প্রথমবার: ফোনের গেমগুলো নিজে থেকে ভল্টে যোগ হবে
+            val auto = list.filter { it.isGame }.map { it.pkg }.toSet()
+            if (auto.isNotEmpty()) {
+                store.setGames(store.games() + auto)
+                vault = store.games()
+            }
+            store.markInitialized()
+        }
+    }
+
+    val mine = remember(all, vault) { all.filter { it.pkg in vault } }
+    val shown = remember(mine, query) {
+        if (query.isBlank()) mine
+        else mine.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    }
+    val recent = remember(mine, tick) {
+        mine.filter { store.lastPlayed(it.pkg) > 0L }
+            .sortedByDescending { store.lastPlayed(it.pkg) }
+            .take(4)
+    }
+
+    fun play(item: AppItem) {
+        if (!Apps.launch(ctx, store, item.pkg)) {
+            Toast.makeText(ctx, "গেমটি খোলা যাচ্ছে না", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Bg1, Bg2)))
+            .systemBarsPadding()
+    ) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Tuktuki Gaming Hub", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text("${mine.size}টি গেম", color = Color(0xFFB9A6FF), fontSize = 13.sp)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(Accent)
+                        .combinedClickableCompat { showPicker = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("+", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (mine.isNotEmpty()) {
+                SearchBox(query, { query = it }, "গেম খুঁজুন")
+            }
+
+            if (mine.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("ভল্ট খালি", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        "ফোনের যেসব গেম এখানে রাখতে চান সেগুলো বেছে নিন।",
+                        color = Color(0xCCFFFFFF),
+                        textAlign = TextAlign.Center,
+                        fontSize = 14.sp
+                    )
+                    Spacer(Modifier.size(18.dp))
+                    Button(
+                        onClick = { showPicker = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                    ) { Text("গেম যোগ করুন") }
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    contentPadding = PaddingValues(bottom = 24.dp, top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    if (query.isBlank() && recent.isNotEmpty()) {
+                        item(key = "h_recent", span = { GridItemSpan(maxLineSpan) }) {
+                            SectionTitle("সম্প্রতি খেলা")
+                        }
+                        items(recent, key = { "r_" + it.pkg }) { g ->
+                            GameTile(g, onClick = { play(g) }, onLongClick = { removeTarget = g })
+                        }
+                        item(key = "h_all", span = { GridItemSpan(maxLineSpan) }) {
+                            SectionTitle("সব গেম")
+                        }
+                    }
+                    items(shown, key = { "a_" + it.pkg }) { g ->
+                        GameTile(g, onClick = { play(g) }, onLongClick = { removeTarget = g })
+                    }
+                }
+            }
+        }
+    }
+
+    removeTarget?.let { t ->
+        AlertDialog(
+            onDismissRequest = { removeTarget = null },
+            containerColor = Bg2,
+            title = { Text(t.label, color = Color.White) },
+            text = {
+                Text(
+                    "ভল্ট থেকে সরাবেন? (গেমটি ফোন থেকে মুছবে না)",
+                    color = Color(0xCCFFFFFF)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.remove(t.pkg)
+                    vault = store.games()
+                    removeTarget = null
+                }) { Text("সরিয়ে দিন", color = Color(0xFFFF6B8A)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { removeTarget = null }) { Text("বাতিল") }
+            }
+        )
+    }
+
+    if (showPicker) {
+        PickerDialog(
+            apps = all,
+            initial = vault,
+            onDone = { sel ->
+                store.setGames(sel)
+                vault = store.games()
+                showPicker = false
+            },
+            onCancel = { showPicker = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.combinedClickableCompat(onClick: () -> Unit): Modifier =
+    this.combinedClickable(onClick = onClick)
+
+@Composable
+fun PickerDialog(
+    apps: List<AppItem>,
+    initial: Set<String>,
+    onDone: (Set<String>) -> Unit,
+    onCancel: () -> Unit
+) {
+    var sel by remember { mutableStateOf(initial) }
+    var q by remember { mutableStateOf("") }
+    val sorted = remember(apps) {
+        apps.sortedWith(compareByDescending<AppItem> { it.isGame }.thenBy { it.label.lowercase() })
+    }
+    val list = remember(sorted, q) {
+        if (q.isBlank()) sorted else sorted.filter { it.label.contains(q.trim(), ignoreCase = true) }
+    }
+
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Bg1) {
+            Column(modifier = Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "গেম বেছে নিন",
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onCancel) { Text("বাতিল") }
+                }
+                SearchBox(q, { q = it }, "খুঁজুন")
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(onClick = {
+                        sel = sel + apps.filter { it.isGame }.map { it.pkg }
+                    }) { Text("সব গেম বেছে নিন") }
+                    TextButton(onClick = { sel = emptySet() }) { Text("সব বাদ দিন") }
+                }
+                LazyColumn(modifier = Modifier.weight(1f)) {
+                    items(list, key = { it.pkg }) { a ->
+                        val checked = a.pkg in sel
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .combinedClickableCompat {
+                                    sel = if (checked) sel - a.pkg else sel + a.pkg
+                                }
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AppIcon(a.pkg, 40.dp)
+                            Spacer(Modifier.size(12.dp))
+                            Text(
+                                a.label,
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = {
+                                    sel = if (checked) sel - a.pkg else sel + a.pkg
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = Accent)
+                            )
+                        }
+                    }
+                }
+                Button(
+                    onClick = { onDone(sel) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                ) { Text("সম্পন্ন (${sel.size}টি বেছেছেন)") }
+            }
+        }
+    }
+}

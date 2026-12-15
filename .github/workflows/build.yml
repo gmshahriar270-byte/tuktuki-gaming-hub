@@ -1,0 +1,38 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Accept SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - name: Build release APK (R8, signed)
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
+      - name: Report build errors
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo '```'; grep -E "^e: |error:|What went wrong|FAILED|Execution failed" -A4 build.log | head -80; echo '```'; } > err.md
+          gh issue create --title "Build ${{ github.run_number }} failed" --body-file err.md
+      - name: Publish APK to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk TuktukiGamingHub.apk
+          gh release create "build-${{ github.run_number }}" TuktukiGamingHub.apk \
+            --title "Tuktuki Gaming Hub build ${{ github.run_number }}" \
+            --notes "TuktukiGamingHub.apk ডাউনলোড করে ফোনে ইনস্টল করুন।"

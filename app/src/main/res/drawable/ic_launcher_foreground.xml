@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- গেমপ্যাডের শরীর -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,40 L78,40 Q90,40 92,52 L95,68 Q96,76 88,76 Q82,76 78,70 L74,66 L34,66 L30,70 Q26,76 20,76 Q12,76 13,68 L16,52 Q18,40 30,40 Z" />
+    <!-- ডি-প্যাড -->
+    <path
+        android:fillColor="#5B2EFF"
+        android:pathData="M33,50 L37,50 L37,54 L41,54 L41,58 L37,58 L37,62 L33,62 L33,58 L29,58 L29,54 L33,54 Z" />
+    <!-- বোতাম -->
+    <path
+        android:fillColor="#FF4081"
+        android:pathData="M70,52 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:fillColor="#00C2A8"
+        android:pathData="M78,58 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+</vector>
