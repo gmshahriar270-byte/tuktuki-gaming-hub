@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -259,10 +260,10 @@ fun MainScreen(store: GameStore, tick: Int) {
 
                 if (mine.isEmpty() && !loaded) {
                     // still loading: show nothing instead of flashing the empty screen
-                    Box(Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxWidth().weight(1f))
                 } else if (mine.isEmpty()) {
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -291,7 +292,7 @@ fun MainScreen(store: GameStore, tick: Int) {
                         contentPadding = PaddingValues(bottom = 24.dp, top = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxWidth().weight(1f)
                     ) {
                         if (query.isBlank() && recent.isNotEmpty()) {
                             item(key = "h_recent", span = { GridItemSpan(maxLineSpan) }) {
@@ -308,6 +309,33 @@ fun MainScreen(store: GameStore, tick: Int) {
                             GameTile(g, onClick = { boosting = g }, onLongClick = { removeTarget = g })
                         }
                     }
+                }
+
+                // Developer credit: round photo + name
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.dev_photo),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(104.dp)
+                            .clip(CircleShape)
+                            .border(
+                                2.5.dp,
+                                Brush.linearGradient(listOf(Color(0xFFFF34BE), Accent, Color(0xFF00E5FF))),
+                                CircleShape
+                            )
+                    )
+                    Spacer(Modifier.size(10.dp))
+                    Text(
+                        "\uD83D\uDCBB \uD835\uDDD7\uD835\uDDF2\uD835\uDE03\uD835\uDDF2\uD835\uDDF9\uD835\uDDFC\uD835\uDDFD\uD835\uDDF2\uD835\uDDF1 \uD835\uDDEF\uD835\uDE06 \uD835\uDDDA \uD835\uDDE0 \uD835\uDDE6\uD835\uDDF5\uD835\uDDEE\uD835\uDDF5\uD835\uDDFF\uD835\uDDF6\uD835\uDDEE\uD835\uDDFF \uD83D\uDE80",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
