@@ -168,14 +168,19 @@ fun MainScreen(store: GameStore, tick: Int) {
     LaunchedEffect(tick) {
         val list = withContext(Dispatchers.IO) { Apps.launchable(ctx) }
         all = list
-        if (!store.isInitialized()) {
-            // First run: add the games already on the phone, once.
-            val auto = list.filter { it.isGame }.map { it.pkg }.toSet()
-            if (auto.isNotEmpty()) {
-                store.setGames(store.games() + auto)
-                vault = store.games()
-            }
-            store.markInitialized()
+        // Every time: games the Hub has not seen before go straight into the vault.
+        val seen = store.seen()
+        val fresh = list.filter { it.pkg !in seen }
+        if (fresh.isNotEmpty()) {
+            val auto = fresh.filter { it.isGame }.map { it.pkg }
+            if (auto.isNotEmpty()) store.setGames(store.games() + auto)
+            store.setSeen(seen + fresh.map { it.pkg })
+        }
+        vault = store.games()
+        // Nothing detected at all: let the user pick once instead of showing an empty screen.
+        if (vault.isEmpty() && list.isNotEmpty() && !store.pickerOffered()) {
+            store.markPickerOffered()
+            showPicker = true
         }
     }
 
