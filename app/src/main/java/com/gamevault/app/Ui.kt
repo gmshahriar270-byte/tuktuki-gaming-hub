@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -202,6 +203,17 @@ fun MainScreen(store: GameStore, tick: Int) {
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Bg1, Bg2)))
     ) {
+        // Wallpaper: the logo, always fitted to the screen width (never stretched or cropped), dimmed so games stay readable
+        Image(
+            painter = painterResource(R.drawable.logo_wallpaper),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            alpha = 0.30f,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.Center)
+                .padding(horizontal = 8.dp)
+        )
         Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
                 Row(
@@ -254,12 +266,6 @@ fun MainScreen(store: GameStore, tick: Int) {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.logo_mark),
-                            contentDescription = null,
-                            modifier = Modifier.size(width = 99.dp, height = 120.dp)
-                        )
-                        Spacer(Modifier.size(14.dp))
                         Text(
                             "Your vault is empty",
                             color = Color.White,
