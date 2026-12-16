@@ -1,6 +1,7 @@
 package com.gamevault.app
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -133,7 +134,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun SearchBox(value: String, onChange: (String) -> Unit, hint: String) {
+fun SearchBox(value: String, onChange: (String) -> Unit, hint: String) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -156,28 +157,21 @@ private fun Modifier.clickableCompat(onClick: () -> Unit): Modifier =
     this.combinedClickable(onClick = onClick)
 
 @Composable
-fun MainScreen(store: GameStore, tick: Int) {
+fun VaultScreen(
+    store: GameStore,
+    tick: Int,
+    all: List<AppItem>,
+    vault: Set<String>,
+    onVaultChange: (Set<String>) -> Unit,
+    onBack: () -> Unit
+) {
     val ctx = LocalContext.current
-    var all by remember { mutableStateOf(emptyList<AppItem>()) }
-    var vault by remember { mutableStateOf(store.games()) }
     var query by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<AppItem?>(null) }
     var boosting by remember { mutableStateOf<AppItem?>(null) }
 
-    LaunchedEffect(tick) {
-        val list = withContext(Dispatchers.IO) { Apps.launchable(ctx) }
-        all = list
-        if (!store.isInitialized()) {
-            // First run: add the games already on the phone, once.
-            val auto = list.filter { it.isGame }.map { it.pkg }.toSet()
-            if (auto.isNotEmpty()) {
-                store.setGames(store.games() + auto)
-                vault = store.games()
-            }
-            store.markInitialized()
-        }
-    }
+    BackHandler(enabled = boosting == null && !showPicker) { onBack() }
 
     val mine = remember(all, vault) { all.filter { it.pkg in vault } }
     val shown = remember(mine, query) {
@@ -201,6 +195,15 @@ fun MainScreen(store: GameStore, tick: Int) {
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickableCompat { onBack() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("\u2039", color = Color.White, fontSize = 32.sp)
+                    }
                     Image(
                         painter = painterResource(R.drawable.logo_mark),
                         contentDescription = null,
@@ -321,7 +324,7 @@ fun MainScreen(store: GameStore, tick: Int) {
             confirmButton = {
                 TextButton(onClick = {
                     store.remove(t.pkg)
-                    vault = store.games()
+                    onVaultChange(store.games())
                     removeTarget = null
                 }) { Text("Remove", color = Color(0xFFFF6B8A)) }
             },
@@ -337,7 +340,7 @@ fun MainScreen(store: GameStore, tick: Int) {
             initial = vault,
             onDone = { sel ->
                 store.setGames(sel)
-                vault = store.games()
+                onVaultChange(store.games())
                 showPicker = false
             },
             onCancel = { showPicker = false }

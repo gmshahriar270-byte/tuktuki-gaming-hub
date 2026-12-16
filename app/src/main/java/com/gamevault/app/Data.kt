@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -56,6 +57,36 @@ object Apps {
             .filter { it.pkg != ctx.packageName }
             .distinctBy { it.pkg }
             .sortedBy { it.label.lowercase() }
+    }
+
+    /** Phone, Messages, Camera and Browser apps for the home dock. */
+    fun dock(ctx: Context): List<AppItem> {
+        val pm = ctx.packageManager
+        val intents = listOf(
+            Intent(Intent.ACTION_DIAL),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING),
+            Intent("android.media.action.STILL_IMAGE_CAMERA"),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
+        )
+        return intents.mapNotNull { i ->
+            try {
+                val ri = pm.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)
+                val pkg = ri?.activityInfo?.packageName?.takeIf { it != "android" }
+                    ?: pm.queryIntentActivities(i, 0).firstOrNull()?.activityInfo?.packageName
+                    ?: return@mapNotNull null
+                if (pkg == ctx.packageName || pm.getLaunchIntentForPackage(pkg) == null) return@mapNotNull null
+                val label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                AppItem(pkg, label, false)
+            } catch (e: Exception) {
+                null
+            }
+        }.distinctBy { it.pkg }
+    }
+
+    fun isDefaultHome(ctx: Context): Boolean {
+        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val ri = ctx.packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)
+        return ri?.activityInfo?.packageName == ctx.packageName
     }
 
     fun launch(ctx: Context, store: GameStore, pkg: String): Boolean {
