@@ -158,8 +158,9 @@ private fun Modifier.clickableCompat(onClick: () -> Unit): Modifier =
 @Composable
 fun MainScreen(store: GameStore, tick: Int) {
     val ctx = LocalContext.current
-    var all by remember { mutableStateOf(emptyList<AppItem>()) }
+    var all by remember { mutableStateOf(Apps.fromPackages(ctx, store.games())) }
     var vault by remember { mutableStateOf(store.games()) }
+    var loaded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<AppItem?>(null) }
@@ -182,6 +183,7 @@ fun MainScreen(store: GameStore, tick: Int) {
             store.markPickerOffered()
             showPicker = true
         }
+        loaded = true
     }
 
     val mine = remember(all, vault) { all.filter { it.pkg in vault } }
@@ -243,7 +245,10 @@ fun MainScreen(store: GameStore, tick: Int) {
                     SearchBox(query, { query = it }, "Search games")
                 }
 
-                if (mine.isEmpty()) {
+                if (mine.isEmpty() && !loaded) {
+                    // still loading: show nothing instead of flashing the empty screen
+                    Box(Modifier.fillMaxSize())
+                } else if (mine.isEmpty()) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.Center,

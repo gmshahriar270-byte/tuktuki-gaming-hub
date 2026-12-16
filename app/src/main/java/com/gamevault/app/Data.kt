@@ -63,6 +63,18 @@ object Apps {
         "libgodot_android.so", "libgdx.so", "libmonogame.so", "libSDL2.so"
     )
 
+    /** Instant list for the vault (no full app scan), so games show on the very first frame. */
+    fun fromPackages(ctx: Context, pkgs: Set<String>): List<AppItem> {
+        val pm = ctx.packageManager
+        return pkgs.mapNotNull { pkg ->
+            try {
+                AppItem(pkg, pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(), true)
+            } catch (e: Exception) {
+                null
+            }
+        }.sortedBy { it.label.lowercase() }
+    }
+
     /** Google's "Game" tag is missing on many games, so a few more signs are checked too. */
     @Suppress("DEPRECATION")
     fun looksLikeGame(ai: ApplicationInfo): Boolean {
